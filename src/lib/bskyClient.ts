@@ -1,4 +1,4 @@
-import type { AtpSessionData } from "@atproto/api";
+import type { AtpPersistSessionHandler, AtpSessionData } from "@atproto/api";
 import { Agent, AtpAgent, AtUri, type ProfileView } from "@atproto/api";
 import destr from "destr";
 import type {
@@ -7,6 +7,56 @@ import type {
   SessionData,
 } from "~types";
 import { restoreOAuthSession } from "./bskyOAuthClient";
+import { getChromeStorage, setToChromeStorage } from "./chromeHelper";
+import { STORAGE_KEYS } from "./constants";
+import { debugLog } from "./utils";
+
+/**
+ * Returns the stored app password session if it belongs to `did`.
+ */
+const readStoredAppPasswordSession = async (
+  did: string,
+): Promise<AppPasswordSessionData | undefined> => {
+  const storage = await getChromeStorage<{
+    [STORAGE_KEYS.BSKY_CLIENT_SESSION]: SessionData;
+  }>(STORAGE_KEYS.BSKY_CLIENT_SESSION);
+  const stored = storage?.[STORAGE_KEYS.BSKY_CLIENT_SESSION];
+  if (stored?.authMethod !== "app-password") {
+    return undefined;
+  }
+  if (destr<AtpSessionData>(stored.session)?.did !== did) {
+    return undefined;
+  }
+  return stored;
+};
+
+/**
+ * AtpAgent refreshes its tokens on its own, and each refresh invalidates the
+ * previous refresh token. Write the new tokens back to storage, otherwise the
+ * stored session goes stale and the next background restart fails to resume it.
+ */
+const createAppPasswordSessionPersister =
+  (service: string): AtpPersistSessionHandler =>
+  async (event, session) => {
+    if (event !== "update" || !session) {
+      return;
+    }
+    try {
+      // Leave storage alone if the user has logged out or switched account
+      // or auth method since this agent was created.
+      if (!(await readStoredAppPasswordSession(session.did))) {
+        return;
+      }
+      const updated: AppPasswordSessionData = {
+        authMethod: "app-password",
+        service,
+        session: JSON.stringify(session),
+      };
+      await setToChromeStorage(STORAGE_KEYS.BSKY_CLIENT_SESSION, updated);
+    } catch (e) {
+      debugLog(e);
+    }
+  };
 
 // try and cut down the amount of session resumes by caching the clients
 const clientCache = new Map<string, BskyClient>();
@@ -49,6 +99,7 @@ export class BskyClient {
   }> {
     const atpAgent = new AtpAgent({
       service,
+      persistSession: createAppPasswordSessionPersister(service),
     });
     const response = await atpAgent.login({
       identifier,
@@ -156,10 +207,18 @@ export class BskyClient {
       clientPromise = (async () => {
         let client = clientCache.get(cacheKey);
         if (!client) {
+          // The caller's copy may be older than storage (e.g. a tab opened
+          // before a refresh), so resume from the latest stored tokens.
+          const stored = await readStoredAppPasswordSession(cacheKey);
+          const latestSession = stored
+            ? destr<AtpSessionData>(stored.session)
+            : atpSession;
+          const service = stored?.service ?? session.service;
           const atpAgent = new AtpAgent({
-            service: session.service,
+            service,
+            persistSession: createAppPasswordSessionPersister(service),
           });
-          await atpAgent.resumeSession(atpSession);
+          await atpAgent.resumeSession(latestSession);
           client = new BskyClient();
           client.agent = atpAgent as unknown as Agent;
           client.me = {
