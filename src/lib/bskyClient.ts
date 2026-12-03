@@ -230,12 +230,23 @@ export class BskyClient {
       clientPromise = (async () => {
         let client = clientCache.get(cacheKey);
         if (!client) {
-          // Captured before any await, so a logout or login that lands while
-          // this restore is pending marks it as superseded.
-          const owner: PersisterOwner = { generation: authGeneration };
           // The caller's copy may be older than storage (e.g. a tab opened
           // before a refresh), so resume from the latest stored tokens.
-          const stored = await readStoredAppPasswordSession(cacheKey);
+          // The generation is captured before the read, so a logout or login
+          // that lands during it marks the result as superseded.
+          let owner: PersisterOwner = { generation: authGeneration };
+          let stored = await readStoredAppPasswordSession(cacheKey);
+          while (owner.generation !== authGeneration) {
+            // The read may have returned either session. Never resume it,
+            // because resuming rotates its tokens. Use the newer login's
+            // client if there is one, otherwise read again.
+            const newerClient = clientCache.get(cacheKey);
+            if (newerClient) {
+              return newerClient;
+            }
+            owner = { generation: authGeneration };
+            stored = await readStoredAppPasswordSession(cacheKey);
+          }
           const latestSession = stored
             ? destr<AtpSessionData>(stored.session)
             : atpSession;
@@ -251,10 +262,12 @@ export class BskyClient {
             did: atpSession.did,
             handle: atpSession.handle,
           };
-          // A superseded restore still answers its own request, but it is not
-          // cached and its persister never writes, so it cannot replace the
-          // newer session. It does not throw, so callers do not treat it as a
-          // failed session and clear storage.
+          // If a logout or login landed during the resume itself, the session
+          // resumed was the one current at read time, not the newer one. This
+          // client still answers its own request, but it is not cached and its
+          // persister never writes, so it cannot replace the newer session.
+          // It does not throw, so callers do not treat it as a failed session
+          // and clear storage.
           if (owner.generation === authGeneration) {
             clientCache.set(cacheKey, client);
           }

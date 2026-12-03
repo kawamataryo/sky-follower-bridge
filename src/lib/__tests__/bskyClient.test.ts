@@ -192,40 +192,73 @@ describe("BskyClient", () => {
       expect(chrome.storage.local.set).toHaveBeenCalledTimes(1);
     });
 
-    it("does not let a restore superseded by logout and login replace the new session", async () => {
-      // Hold the restore's storage read open, still showing the old tokens.
+    const logOutAndBackIn = async () => {
+      clearBskyClientCache();
+      mockLogin.mockResolvedValue({
+        data: { did: "did:plc:alice", handle: "alice.bsky.social" },
+      });
+      const { client } = await BskyClient.createAgent({
+        identifier: "alice.bsky.social",
+        password: "app-password",
+        service: SERVICE,
+      });
+      mockStoredSession(makeAppPasswordSession("did:plc:alice", "refresh-new"));
+      return client;
+    };
+
+    it.each([
+      ["the old session", "refresh-1"],
+      ["the new login's session", "refresh-new"],
+    ])("does not resume when logout and login happen during the storage read and it returns %s", async (_name, readRefreshJwt) => {
+      // Hold the restore's storage read open.
       let finishRead: (value: unknown) => void;
       (chrome.storage.local.get as Mock).mockReturnValueOnce(
         new Promise((resolve) => {
           finishRead = resolve;
         }),
       );
+      const restoring = BskyClient.createAgentFromSession(
+        makeAppPasswordSession("did:plc:alice", "refresh-1"),
+      );
+
+      const loginClient = await logOutAndBackIn();
+      finishRead({
+        [STORAGE_KEYS.BSKY_CLIENT_SESSION]: makeAppPasswordSession(
+          "did:plc:alice",
+          readRefreshJwt,
+        ),
+      });
+
+      // Resuming would rotate whichever tokens the read returned, so the
+      // superseded restore hands back the new login's client instead.
+      expect(await restoring).toBe(loginClient);
+      expect(mockResumeSession).not.toHaveBeenCalled();
+    });
+
+    it("does not cache or persist a restore superseded during its resume", async () => {
       const oldSession = makeAppPasswordSession("did:plc:alice", "refresh-1");
+      mockStoredSession(oldSession);
+      // Hold the resume (the network refresh) open.
+      let finishResume: (value: unknown) => void;
+      mockResumeSession.mockReturnValueOnce(
+        new Promise((resolve) => {
+          finishResume = resolve;
+        }),
+      );
       const restoring = BskyClient.createAgentFromSession(oldSession);
+      await vi.waitFor(() => expect(mockResumeSession).toHaveBeenCalled());
+      const { persistSession } = atpAgentOptions[0];
 
-      // Meanwhile the user logs out and back in to the same account.
-      clearBskyClientCache();
-      mockLogin.mockResolvedValue({
-        data: { did: "did:plc:alice", handle: "alice.bsky.social" },
-      });
-      const { client: loginClient } = await BskyClient.createAgent({
-        identifier: "alice.bsky.social",
-        password: "app-password",
-        service: SERVICE,
-      });
-      mockStoredSession(makeAppPasswordSession("did:plc:alice", "refresh-new"));
+      const loginClient = await logOutAndBackIn();
+      finishResume(undefined);
+      expect(await restoring).not.toBe(loginClient);
 
-      finishRead({ [STORAGE_KEYS.BSKY_CLIENT_SESSION]: oldSession });
-      await restoring;
-
-      // The restore's agent was created last; its refreshes must not be saved.
-      const { persistSession } = atpAgentOptions[atpAgentOptions.length - 1];
+      // Its refreshes must not be saved, and the cache keeps the new login.
       await persistSession(
         "update",
         makeAtpSession("did:plc:alice", "refresh-2"),
       );
       expect(chrome.storage.local.set).not.toHaveBeenCalled();
-      // And the cached client is still the one from the new login.
       expect(
         await BskyClient.createAgentFromSession(
           makeAppPasswordSession("did:plc:alice", "refresh-new"),
