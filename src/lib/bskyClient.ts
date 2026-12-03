@@ -39,10 +39,12 @@ const readStoredAppPasswordSession = async (
  * previous refresh token. Write the new tokens back to storage, otherwise the
  * stored session goes stale and the next background restart fails to resume it.
  */
+type PersisterOwner = { generation: number };
+
 const createAppPasswordSessionPersister = (
   service: string,
+  owner: PersisterOwner,
 ): AtpPersistSessionHandler => {
-  const generation = authGeneration;
   return async (event, session) => {
     if (event !== "update" || !session) {
       return;
@@ -56,7 +58,7 @@ const createAppPasswordSessionPersister = (
       // Logout and login bump authGeneration before the popup changes
       // storage. Checking it here, with no await before the write, stops a
       // refresh that was in flight from restoring the previous session.
-      if (generation !== authGeneration) {
+      if (owner.generation !== authGeneration) {
         return;
       }
       const updated: AppPasswordSessionData = {
@@ -111,17 +113,22 @@ export class BskyClient {
     client: BskyClient;
     sessionData: AtpSessionData;
   }> {
-    // A new login replaces whatever session was stored before it.
-    authGeneration++;
+    // Inactive until the login succeeds; see below.
+    const owner: PersisterOwner = { generation: -1 };
     const atpAgent = new AtpAgent({
       service,
-      persistSession: createAppPasswordSessionPersister(service),
+      persistSession: createAppPasswordSessionPersister(service, owner),
     });
     const response = await atpAgent.login({
       identifier,
       password,
       ...(authFactorToken ? { authFactorToken } : {}),
     });
+    // The new session replaces whatever was stored before it. Bumping only
+    // after a successful login keeps a failed attempt from disabling the
+    // existing session's persister.
+    authGeneration++;
+    owner.generation = authGeneration;
     const client = new BskyClient();
     client.agent = atpAgent as unknown as Agent;
     client.me = {
@@ -223,6 +230,9 @@ export class BskyClient {
       clientPromise = (async () => {
         let client = clientCache.get(cacheKey);
         if (!client) {
+          // Captured before any await, so a logout or login that lands while
+          // this restore is pending marks it as superseded.
+          const owner: PersisterOwner = { generation: authGeneration };
           // The caller's copy may be older than storage (e.g. a tab opened
           // before a refresh), so resume from the latest stored tokens.
           const stored = await readStoredAppPasswordSession(cacheKey);
@@ -232,7 +242,7 @@ export class BskyClient {
           const service = stored?.service ?? session.service;
           const atpAgent = new AtpAgent({
             service,
-            persistSession: createAppPasswordSessionPersister(service),
+            persistSession: createAppPasswordSessionPersister(service, owner),
           });
           await atpAgent.resumeSession(latestSession);
           client = new BskyClient();
@@ -241,7 +251,13 @@ export class BskyClient {
             did: atpSession.did,
             handle: atpSession.handle,
           };
-          clientCache.set(cacheKey, client);
+          // A superseded restore still answers its own request, but it is not
+          // cached and its persister never writes, so it cannot replace the
+          // newer session. It does not throw, so callers do not treat it as a
+          // failed session and clear storage.
+          if (owner.generation === authGeneration) {
+            clientCache.set(cacheKey, client);
+          }
         }
         return client;
       })().finally(() => {
