@@ -4,11 +4,13 @@ const {
   mockAgentGetProfile,
   mockRestoreOAuthSession,
   mockResumeSession,
+  mockLogin,
   atpAgentOptions,
 } = vi.hoisted(() => ({
   mockAgentGetProfile: vi.fn(),
   mockRestoreOAuthSession: vi.fn(),
   mockResumeSession: vi.fn(),
+  mockLogin: vi.fn(),
   atpAgentOptions: [] as Array<{
     service: string;
     persistSession?: (event: string, session: unknown) => Promise<void>;
@@ -20,6 +22,7 @@ vi.mock("@atproto/api", () => {
     session = {};
     pdsUrl = "https://pds.example";
     resumeSession = mockResumeSession;
+    login = mockLogin;
 
     constructor(options: (typeof atpAgentOptions)[number]) {
       atpAgentOptions.push(options);
@@ -80,6 +83,7 @@ describe("BskyClient", () => {
     mockAgentGetProfile.mockReset();
     mockRestoreOAuthSession.mockReset();
     mockResumeSession.mockReset();
+    mockLogin.mockReset();
     atpAgentOptions.length = 0;
     vi.mocked(chrome.storage.local.get).mockReset();
     vi.mocked(chrome.storage.local.set).mockReset();
@@ -122,6 +126,46 @@ describe("BskyClient", () => {
           makeAtpSession("did:plc:alice", "refresh-2"),
         );
       }
+
+      expect(chrome.storage.local.set).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ["logout", () => clearBskyClientCache()],
+      [
+        "a new login",
+        async () => {
+          mockLogin.mockResolvedValue({
+            data: { did: "did:plc:bob", handle: "bob.bsky.social" },
+          });
+          await BskyClient.createAgent({
+            identifier: "bob.bsky.social",
+            password: "app-password",
+            service: SERVICE,
+          });
+        },
+      ],
+    ])("does not write tokens when %s happens while the storage read is pending", async (_name, authChange) => {
+      const stored = makeAppPasswordSession("did:plc:alice", "refresh-1");
+      mockStoredSession(stored);
+      await BskyClient.createAgentFromSession(stored);
+      const { persistSession } = atpAgentOptions[0];
+
+      // Hold the persister's storage read open, still showing alice's session.
+      let finishRead: (value: unknown) => void;
+      (chrome.storage.local.get as Mock).mockReturnValueOnce(
+        new Promise((resolve) => {
+          finishRead = resolve;
+        }),
+      );
+      const persisting = persistSession(
+        "update",
+        makeAtpSession("did:plc:alice", "refresh-2"),
+      );
+
+      await authChange();
+      finishRead({ [STORAGE_KEYS.BSKY_CLIENT_SESSION]: stored });
+      await persisting;
 
       expect(chrome.storage.local.set).not.toHaveBeenCalled();
     });

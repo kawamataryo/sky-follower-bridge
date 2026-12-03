@@ -11,6 +11,10 @@ import { getChromeStorage, setToChromeStorage } from "./chromeHelper";
 import { STORAGE_KEYS } from "./constants";
 import { debugLog } from "./utils";
 
+// Bumped on every login and logout so persisters created before it stop
+// writing to storage.
+let authGeneration = 0;
+
 /**
  * Returns the stored app password session if it belongs to `did`.
  */
@@ -35,9 +39,11 @@ const readStoredAppPasswordSession = async (
  * previous refresh token. Write the new tokens back to storage, otherwise the
  * stored session goes stale and the next background restart fails to resume it.
  */
-const createAppPasswordSessionPersister =
-  (service: string): AtpPersistSessionHandler =>
-  async (event, session) => {
+const createAppPasswordSessionPersister = (
+  service: string,
+): AtpPersistSessionHandler => {
+  const generation = authGeneration;
+  return async (event, session) => {
     if (event !== "update" || !session) {
       return;
     }
@@ -45,6 +51,12 @@ const createAppPasswordSessionPersister =
       // Leave storage alone if the user has logged out or switched account
       // or auth method since this agent was created.
       if (!(await readStoredAppPasswordSession(session.did))) {
+        return;
+      }
+      // Logout and login bump authGeneration before the popup changes
+      // storage. Checking it here, with no await before the write, stops a
+      // refresh that was in flight from restoring the previous session.
+      if (generation !== authGeneration) {
         return;
       }
       const updated: AppPasswordSessionData = {
@@ -57,12 +69,14 @@ const createAppPasswordSessionPersister =
       debugLog(e);
     }
   };
+};
 
 // try and cut down the amount of session resumes by caching the clients
 const clientCache = new Map<string, BskyClient>();
 const clientLoadPromiseCache = new Map<string, Promise<BskyClient>>();
 
 export const clearBskyClientCache = (id?: string) => {
+  authGeneration++;
   if (id) {
     clientCache.delete(id);
     clientLoadPromiseCache.delete(id);
@@ -97,6 +111,8 @@ export class BskyClient {
     client: BskyClient;
     sessionData: AtpSessionData;
   }> {
+    // A new login replaces whatever session was stored before it.
+    authGeneration++;
     const atpAgent = new AtpAgent({
       service,
       persistSession: createAppPasswordSessionPersister(service),
