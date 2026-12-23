@@ -21,6 +21,7 @@ on:
       - 'scripts/create_source_zip.sh'
       - 'scripts/remove_web_accessible_resources.js'
       - 'tailwind.config.js'
+      - 'assets/icon*.png'
       - 'BUILD_INSTRUCTIONS.md'
 
 permissions:

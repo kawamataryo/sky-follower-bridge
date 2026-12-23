@@ -4,6 +4,10 @@ Use Node.js 22.23.4 and its bundled npm 10.9.9 to match the release build.
 The commands below use Bash, unzip, and diff on Linux or macOS.
 Dependency installation requires internet access. The build requires no credentials.
 
+Plasmo uses the five pre-sized `assets/icon*.production.png` files for release
+builds. Resizing `assets/icon.png` during the build produces different pixels on
+different platforms. Update all five sizes when changing the extension icon.
+
 To rebuild from `source_code.zip` alone, extract it into an empty directory.
 At its root, run `npm ci` followed by `npm run build:firefox`.
 
