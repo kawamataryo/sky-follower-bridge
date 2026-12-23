@@ -66,7 +66,6 @@ export type SessionData = OAuthSessionData | AppPasswordSessionData;
 
 export interface IService {
   messageName: MessageName;
-  crawledUserCells: Set<HTMLElement>;
 
   isTargetPage(): [boolean, string];
 

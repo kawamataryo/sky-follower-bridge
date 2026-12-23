@@ -10,11 +10,47 @@ const USER_CELL_SELECTOR_MAP = {
     '[data-testid="cellInnerDiv"] [data-testid="UserCell"]',
   [MESSAGE_NAMES.SEARCH_BSKY_USER_ON_BLOCK_PAGE]: '[data-testid="UserCell"]',
 };
+const INDEXED_ROW_SELECTOR = 'li[data-index] > div[role="link"][data-href]';
 const LIST_PAGE_SCROLL_TARGET_SELECTOR = 'div[data-viewportview="true"]';
+
+function readProfile(row: Element) {
+  const indexedPath = row.getAttribute("data-href");
+  const path = indexedPath ?? row.querySelector("a")?.getAttribute("href");
+  const accountName = path?.match(/^\/([a-z0-9_]{1,15})$/i)?.[1] ?? "";
+  if (indexedPath === null) {
+    return {
+      accountName,
+      displayName: row.querySelectorAll("a")[1]?.textContent.trim() ?? "",
+      originalAvatar:
+        row
+          .querySelector('[data-testid^="UserAvatar-Container"] img')
+          ?.getAttribute("src") ?? "",
+    };
+  }
+
+  const profileLink = `a[href="/${accountName}" i]`;
+  const avatar = row.querySelector(`${profileLink} img`);
+  const links = Array.from(row.querySelectorAll(profileLink));
+  const handle = `@${accountName.toLowerCase()}`;
+  const hasProfile =
+    avatar ||
+    links.some((link) => link.textContent.trim().toLowerCase() === handle);
+  const name = links.find(
+    (link) =>
+      link.getAttribute("aria-hidden") !== "true" &&
+      link.getAttribute("tabindex") !== "-1" &&
+      !link.contains(avatar),
+  );
+  return {
+    accountName: hasProfile ? accountName : "",
+    displayName: name?.textContent.trim() ?? "",
+    originalAvatar: avatar?.getAttribute("src") ?? "",
+  };
+}
 
 export class XService implements IService {
   messageName: MessageName;
-  crawledUserCells: Set<HTMLElement>;
+  private readonly crawledProfiles = new Set<string>();
 
   constructor(messageName: MessageName) {
     // Set the list name in the storage if it's a list members page
@@ -25,7 +61,6 @@ export class XService implements IService {
       }).set(STORAGE_KEYS.LIST_NAME, listName);
     }
     this.messageName = messageName;
-    this.crawledUserCells = new Set();
   }
 
   // X determines the target page based on the URL on the popup side, so it always returns true
@@ -54,12 +89,9 @@ export class XService implements IService {
   }
 
   extractUserData(userCell: Element): CrawledUserInfo {
-    const anchors = Array.from(userCell.querySelectorAll("a"));
-    const [avatarEl, displayNameEl] = anchors;
-    const accountName = avatarEl?.getAttribute("href")?.replace("/", "") ?? "";
-    const accountNameRemoveUnderscore = accountName.replaceAll("_", ""); // bsky does not allow underscores in handle, so remove them.
+    const { accountName, displayName, originalAvatar } = readProfile(userCell);
+    const accountNameRemoveUnderscore = accountName.replaceAll("_", "");
     const accountNameReplaceUnderscore = accountName.replaceAll("_", "-");
-    const displayName = displayNameEl?.textContent ?? "";
     const bskyHandleInDescription =
       userCell.textContent?.match(
         new RegExp(`([^/\\s]+\\.${BSKY_DOMAIN})`),
@@ -68,11 +100,6 @@ export class XService implements IService {
         ?.match(/bsky\.app\/profile\/([^/\s]+)…?/)?.[1]
         ?.replace("…", "") ??
       "";
-    const originalAvatar = userCell
-      .querySelector('[data-testid^="UserAvatar-Container"]')
-      ?.querySelector("img")
-      ?.getAttribute("src");
-
     return {
       accountName,
       displayName,
@@ -85,64 +112,95 @@ export class XService implements IService {
     };
   }
 
-  getCrawledUsers(): CrawledUserInfo[] {
-    const userCells = document.querySelectorAll(
-      USER_CELL_SELECTOR_MAP[this.messageName],
-    );
-
-    let newUserCellsSet: Set<HTMLElement>;
-
-    if (
-      typeof this.crawledUserCells.difference === "function" &&
-      typeof this.crawledUserCells.union === "function"
-    ) {
-      newUserCellsSet = new Set(userCells).difference(this.crawledUserCells);
-      this.crawledUserCells = this.crawledUserCells.union(newUserCellsSet);
-    } else {
-      newUserCellsSet = new Set(
-        Array.from(userCells).filter(
-          (userCell) => !this.crawledUserCells.has(userCell),
+  private getUserRows() {
+    const legacy = USER_CELL_SELECTOR_MAP[this.messageName];
+    const rows = Array.from(
+      document.querySelectorAll(
+        `${legacy}, main ${INDEXED_ROW_SELECTOR}, [role="dialog"] ${INDEXED_ROW_SELECTOR}`,
+      ),
+    ).filter(
+      (row) =>
+        !row.closest(
+          'aside, article, [role="complementary"], [hidden], [aria-hidden="true"], [inert]',
         ),
-      );
-      for (const userCell of newUserCellsSet) {
-        this.crawledUserCells.add(userCell);
-      }
+    );
+    if (this.messageName === MESSAGE_NAMES.SEARCH_BSKY_USER_ON_FOLLOW_PAGE) {
+      return rows.filter((row) => !row.closest('[role="dialog"]'));
     }
-
-    const newUserCells = Array.from(newUserCellsSet);
-
-    return newUserCells.map((userCell) => this.extractUserData(userCell));
+    const dialogRows = rows.filter((row) => row.closest('[role="dialog"]'));
+    return dialogRows.length ? dialogRows : rows;
   }
 
-  getScrollTarget() {
-    const isListMembersPage =
-      this.messageName === MESSAGE_NAMES.SEARCH_BSKY_USER_ON_LIST_MEMBERS_PAGE;
+  getCrawledUsers(): CrawledUserInfo[] {
+    const users: CrawledUserInfo[] = [];
+    for (const row of this.getUserRows()) {
+      const user = this.extractUserData(row);
+      const key = user.accountName.toLowerCase();
+      if (key && !this.crawledProfiles.has(key)) {
+        this.crawledProfiles.add(key);
+        users.push(user);
+      }
+    }
+    return users;
+  }
 
-    return isListMembersPage
-      ? document.querySelector<HTMLElement>(LIST_PAGE_SCROLL_TARGET_SELECTOR)
-      : document.documentElement;
+  private getIndexedRow(rows = this.getUserRows()) {
+    return rows.find((row) => row.matches(INDEXED_ROW_SELECTOR)) ?? null;
+  }
+
+  getScrollTarget(indexedRow = this.getIndexedRow()) {
+    const dialog = indexedRow?.closest('[role="dialog"]');
+    if (dialog) {
+      for (
+        let parent = indexedRow.parentElement;
+        parent && parent !== dialog.parentElement;
+        parent = parent.parentElement
+      ) {
+        if (
+          parent.scrollHeight > parent.clientHeight &&
+          ["auto", "scroll"].includes(getComputedStyle(parent).overflowY)
+        ) {
+          return parent;
+        }
+      }
+      return null;
+    }
+
+    if (
+      this.messageName !== MESSAGE_NAMES.SEARCH_BSKY_USER_ON_LIST_MEMBERS_PAGE
+    ) {
+      return document.documentElement;
+    }
+    const viewport = document.querySelector<HTMLElement>(
+      LIST_PAGE_SCROLL_TARGET_SELECTOR,
+    );
+    if (viewport) return viewport;
+    return indexedRow ? document.documentElement : null;
   }
 
   async scrollToBottom(): Promise<void> {
-    const scrollTarget = this.getScrollTarget();
+    const indexedRow = this.getIndexedRow();
+    const scrollTarget = this.getScrollTarget(indexedRow);
     if (!scrollTarget) {
       return;
     }
 
-    const initialScrollHeight = scrollTarget.scrollHeight;
-    scrollTarget.scrollTop += initialScrollHeight;
+    scrollTarget.scrollTop +=
+      indexedRow && scrollTarget.clientHeight > 0
+        ? scrollTarget.clientHeight
+        : scrollTarget.scrollHeight;
   }
 
   checkEnd(): boolean {
-    const scrollTarget = this.getScrollTarget();
-    if (!scrollTarget) {
-      return true;
+    const rows = this.getUserRows();
+    const scrollTarget = this.getScrollTarget(this.getIndexedRow(rows));
+    if (scrollTarget) {
+      const { scrollHeight, clientHeight, scrollTop } = scrollTarget;
+      if (scrollHeight - clientHeight - scrollTop > 1) return false;
     }
-
-    const hasReachedEnd =
-      scrollTarget.scrollTop + scrollTarget.clientHeight >=
-      scrollTarget.scrollHeight;
-
-    return hasReachedEnd;
+    return !rows.some((row) => {
+      const key = readProfile(row).accountName.toLowerCase();
+      return key && !this.crawledProfiles.has(key);
+    });
   }
 }
