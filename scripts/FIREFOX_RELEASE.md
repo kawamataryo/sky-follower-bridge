@@ -24,7 +24,7 @@ The previous `PUBLISH_KEYS` secret is not read or changed.
 After the workflow is merged into main, first build without submission:
 
 ```sh
-gh workflow run publish-firefox.yml --ref main -f version=3.2.1 -f submit=false
+gh workflow run publish-firefox.yml --ref main -f version=VERSION -f submit=false
 ```
 
 Inspect the artifacts and lint warnings. Confirm the version is newer than the
@@ -44,9 +44,13 @@ git push origin firefox-vVERSION
 
 The build job runs code checks, tests, Firefox build, Mozilla lint, and manifest
 identity/version checks. It packages the extension and reviewer source separately,
-records SHA256 hashes, and rebuilds from the extracted reviewer source archive.
-The publish job verifies hashes and uses the validated extension files; credentials
-are provided only to the submission step, after tool installation.
+records SHA256 hashes, and rebuilds the extracted reviewer source with Node.js
+22.23.4 and npm 10.9.9. Before uploading the release artifact, CI compares all
+file paths and bytes in the rebuild with the extracted `release/firefox.zip`.
+A difference fails the build and blocks submission. To run this check locally,
+follow [the reviewer build instructions](../BUILD_INSTRUCTIONS.md).
+The publish job verifies the hashes and uses the validated extension files.
+It supplies credentials only to the submission step, after tool installation.
 
 `--channel listed` updates the public AMO listing; `--upload-source-code` includes
 reviewer sources. `--approval-timeout 0` stops waiting after submission. Successful

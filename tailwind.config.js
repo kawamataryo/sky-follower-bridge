@@ -1,7 +1,11 @@
 /** @type {import('tailwindcss').Config} */
 module.exports = {
   mode: "jit",
-  content: ["./src/**/*.tsx"],
+  content: [
+    "./src/**/*.tsx",
+    "!./src/**/__tests__/**",
+    "!./src/**/*.{test,stories}.tsx",
+  ],
   plugins: [
     require("daisyui")
   ],
