@@ -16,6 +16,11 @@ for (const manifestPath of manifestPaths) {
   const manifestData = fs.readFileSync(manifestPath);
   const manifestObj = JSON.parse(manifestData);
   delete manifestObj.web_accessible_resources;
+  if (manifestPath === './build/firefox-mv3-prod/manifest.json') {
+    manifestObj.content_scripts?.sort((a, b) =>
+      (a.js?.[0] ?? '').localeCompare(b.js?.[0] ?? '', 'en')
+    );
+  }
   fs.writeFileSync(manifestPath, JSON.stringify(manifestObj, null, 2));
   consola.success(`Removed web_accessible_resources from ${manifestPath} `);
 }

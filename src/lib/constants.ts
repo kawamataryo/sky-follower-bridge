@@ -40,7 +40,7 @@ export const STORAGE_KEYS = {
 
 export const TARGET_URLS_REGEX = {
   FOLLOW: /https:\/\/(twitter|x)\.com\/[^/]+\/(verified_follow|follow)/,
-  LIST: /^https:\/\/(twitter|x)\.com\/[^/]+\/lists\/[^/]+\/members/,
+  LIST: /^https:\/\/(twitter|x)\.com\/[^/?#]+\/lists\/[^/?#]+\/members\/?(?:[?#].*)?$/,
   BLOCK: /^https:\/\/(twitter|x)\.com\/settings\/blocked/,
   THREADS: /^https:\/\/www\.threads\.(net|com)/,
   INSTAGRAM:

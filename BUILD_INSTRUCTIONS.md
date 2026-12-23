@@ -1,37 +1,35 @@
-# Build Instructions
+# Rebuild the Firefox extension
 
-## Requirements
+Use Node.js 22.23.4 and its bundled npm 10.9.9 to match the release build.
+The commands below use Bash, unzip, and diff on Linux or macOS.
+Dependency installation requires internet access. The build requires no credentials.
 
-- **OS**: macOS, Linux, or Windows
-- **Node.js**: v22 or later
-- **npm**: v10 or later
+Plasmo uses the five pre-sized `assets/icon*.production.png` files for release
+builds. Resizing `assets/icon.png` during the build produces different pixels on
+different platforms. Update all five sizes when changing the extension icon.
 
-## Build Steps
+To rebuild from `source_code.zip` alone, extract it into an empty directory.
+At its root, run `npm ci` followed by `npm run build:firefox`.
 
-1. Install dependencies:
-
-```bash
-npm ci
-```
-
-2. Build the Firefox extension:
-
-```bash
-npm run build:firefox
-```
-
-3. Package the Firefox extension:
+To rebuild and compare with the release, download the matching `source_code.zip`
+and `firefox.zip` from the release artifact. In the directory containing both
+archives, run this block in Bash.
 
 ```bash
-npm run package:firefox
+(
+  set -eu
+  test "$(node --version)" = v22.23.4
+  test "$(npm --version)" = 10.9.9
+  review_dir=$(mktemp -d)
+  unzip -q firefox.zip -d "$review_dir/extension"
+  unzip -q source_code.zip -d "$review_dir/source"
+  cd "$review_dir/source"
+  npm ci
+  npm run build:firefox
+  diff -qr "$review_dir/extension" build/firefox-mv3-prod
+)
 ```
 
-The unpacked extension is in `build/firefox-mv3-prod/`.
-`npm run package:firefox` creates `build/firefox-mv3-prod.zip`.
-
-The source archive includes the lockfile and build configuration. No environment
-variables, service credentials, or account login are needed to build. Use Node.js 22
-and npm 10 to match CI. Dependency installation requires internet access.
-
-CI also extracts this source archive into a clean directory and runs `npm ci` and
-`npm run build:firefox` there to verify that reviewers can rebuild it.
+The unpacked build is in `build/firefox-mv3-prod/` under the extracted source
+directory. A successful comparison prints nothing and exits with status 0.
+CI runs the same comparison before uploading the release artifact.
