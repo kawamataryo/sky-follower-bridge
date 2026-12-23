@@ -19,6 +19,8 @@ on:
       - 'scripts/firefox_package.py'
       - 'scripts/test_firefox_package.py'
       - 'scripts/create_source_zip.sh'
+      - 'scripts/remove_web_accessible_resources.js'
+      - 'tailwind.config.js'
       - 'BUILD_INSTRUCTIONS.md'
 
 permissions:
@@ -57,8 +59,9 @@ jobs:
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '22.23.4'
           cache: npm
+      - run: test "$(npm --version)" = 10.9.9
       - run: npm ci
       - run: npm run check:ci
       - run: npx vitest run
@@ -75,13 +78,15 @@ jobs:
           bash scripts/create_source_zip.sh
           mv source_code.zip release/source_code.zip
           (cd release && sha256sum firefox.zip source_code.zip > SHA256SUMS)
-      - name: Verify reviewer source archive builds independently
+      - name: Compare the packaged extension with the reviewer build
         run: |
-          mkdir "$RUNNER_TEMP/firefox-reviewer-source"
-          unzip -q release/source_code.zip -d "$RUNNER_TEMP/firefox-reviewer-source"
-          cd "$RUNNER_TEMP/firefox-reviewer-source"
+          review_dir=$(mktemp -d)
+          unzip -q release/firefox.zip -d "$review_dir/extension"
+          unzip -q release/source_code.zip -d "$review_dir/source"
+          cd "$review_dir/source"
           npm ci
           npm run build:firefox
+          diff -qr "$review_dir/extension" build/firefox-mv3-prod
       - uses: actions/upload-artifact@v4
         with:
           name: firefox-${{ steps.version.outputs.version }}
