@@ -101,6 +101,16 @@ describe("X relationship lists", () => {
     ]);
   });
 
+  it("reads a Bluesky handle at the start of a bio without HTML whitespace", () => {
+    const row = indexedRow("alice", "Alice")
+      .replace("See alice.bsky.social", "different.bsky.social")
+      .replace(/>\s+</g, "><");
+    document.body.innerHTML = `<main>${timeline(row)}</main>`;
+    expect(new XService(follow).getCrawledUsers()).toMatchObject([
+      { bskyHandleInDescription: "different.bsky.social" },
+    ]);
+  });
+
   it("does not require a second text link to identify the display name", () => {
     const complete = indexedRow("Alice", "@Alice");
     const unlinkedHandle = indexedRow("Bob", "ボブ")
@@ -146,7 +156,9 @@ describe("X relationship lists", () => {
         <article>${other}</article>
         ${timeline(indexedRow("shown", "Shown"))}
       </main>
-      <div role="dialog" aria-hidden="true">${other}</div>`;
+      <div role="dialog" aria-hidden="true">${other}</div>
+      <div style="display:none"><div role="dialog">${other}</div></div>
+      <div role="dialog" style="visibility:hidden">${other}</div>`;
     for (const mode of [follow, members, block]) {
       expect(new XService(mode).getCrawledUsers()).toMatchObject([
         { accountName: "shown" },
@@ -188,13 +200,51 @@ describe("X relationship lists", () => {
     );
   });
 
+  it("waits for the first readable profile before scrolling a loading list", async () => {
+    document.body.innerHTML = "<main><section><ul></ul></section></main>";
+    const page = document.documentElement;
+    vi.spyOn(page, "scrollHeight", "get").mockReturnValue(300);
+    vi.spyOn(page, "clientHeight", "get").mockReturnValue(100);
+    const service = new XService(follow);
+    expect(service.getCrawledUsers()).toEqual([]);
+    await service.scrollToBottom();
+    expect(page.scrollTop).toBe(0);
+    expect(service.checkEnd()).toBe(true);
+    document.querySelector("ul").innerHTML = indexedRow("first", "First");
+    expect(service.checkEnd()).toBe(false);
+    expect(service.getCrawledUsers()).toMatchObject([{ accountName: "first" }]);
+  });
+
+  it("starts a fresh indexed scan at the top and resumes at the current position", async () => {
+    document.body.innerHTML = `<main>${timeline(indexedRow("middle", "Middle"))}</main>`;
+    const page = document.documentElement;
+    vi.spyOn(page, "scrollHeight", "get").mockReturnValue(300);
+    vi.spyOn(page, "clientHeight", "get").mockReturnValue(100);
+    page.scrollTop = 100;
+    const fresh = new XService(follow);
+    expect(fresh.getCrawledUsers()).toEqual([]);
+    await fresh.scrollToBottom();
+    expect(page.scrollTop).toBe(0);
+    document.querySelector("ul").innerHTML = indexedRow("first", "First");
+    expect(fresh.getCrawledUsers()).toMatchObject([{ accountName: "first" }]);
+    await fresh.scrollToBottom();
+    document.querySelector("ul").innerHTML = indexedRow("middle", "Middle");
+    const resumed = new XService(follow, "current");
+    expect(resumed.getCrawledUsers()).toMatchObject([
+      { accountName: "middle" },
+    ]);
+    expect(page.scrollTop).toBe(100);
+  });
+
   it("advances at most one screen in an indexed list with three screens", async () => {
     document.body.innerHTML = `<main>${timeline(indexedRow("Alice", "Alice"))}</main>`;
     const page = document.documentElement;
     vi.spyOn(page, "scrollHeight", "get").mockReturnValue(300);
     vi.spyOn(page, "clientHeight", "get").mockReturnValue(100);
 
-    await new XService(follow).scrollToBottom();
+    const service = new XService(follow);
+    service.getCrawledUsers();
+    await service.scrollToBottom();
     expect(page.scrollTop).toBeGreaterThan(0);
     expect(page.scrollTop).toBeLessThanOrEqual(100);
   });
@@ -231,11 +281,12 @@ describe("X relationship lists", () => {
   });
 
   it("recognizes the bottom when the browser rounds scroll dimensions", () => {
-    document.body.innerHTML = "<main></main>";
+    document.body.innerHTML = `<main>${timeline(indexedRow("Alice", "Alice"))}</main>`;
     const page = document.documentElement;
     vi.spyOn(page, "scrollHeight", "get").mockReturnValue(931);
     vi.spyOn(page, "clientHeight", "get").mockReturnValue(215);
     const service = new XService(follow);
+    service.getCrawledUsers();
     page.scrollTop = 700;
     expect(service.checkEnd()).toBe(false);
     page.scrollTop = 715;
