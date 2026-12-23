@@ -57,10 +57,11 @@ const getServiceType = (messageName: MessageName): ServiceType => {
 const buildService = (
   serviceType: ServiceType,
   messageName: MessageName,
+  startAt: "top" | "current" = "top",
 ): IService => {
   return match(serviceType)
     .returnType<IService>()
-    .with(SERVICE_TYPE.X, () => new XService(messageName))
+    .with(SERVICE_TYPE.X, () => new XService(messageName, startAt))
     .with(SERVICE_TYPE.THREADS, () => new ThreadsService(messageName))
     .with(SERVICE_TYPE.INSTAGRAM, () => new InstagramService(messageName))
     .with(SERVICE_TYPE.TIKTOK, () => new TikTokService(messageName))
@@ -277,7 +278,11 @@ export const useRetrieveBskyUsers = () => {
   }, []);
 
   const restart = React.useCallback(() => {
-    const service = buildService(currentService, retrievalParams.messageName);
+    const service = buildService(
+      currentService,
+      retrievalParams.messageName,
+      "current",
+    );
     startRetrieveLoop(service).catch((e) => {
       setErrorMessage(e.message);
       setLoading(false);

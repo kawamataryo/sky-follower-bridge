@@ -13,6 +13,14 @@ const USER_CELL_SELECTOR_MAP = {
 const INDEXED_ROW_SELECTOR = 'li[data-index] > div[role="link"][data-href]';
 const LIST_PAGE_SCROLL_TARGET_SELECTOR = 'div[data-viewportview="true"]';
 
+function isVisibleRow(row: Element) {
+  for (let node = row; node; node = node.parentElement) {
+    const { display, visibility } = getComputedStyle(node);
+    if (display === "none" || visibility === "hidden") return false;
+  }
+  return true;
+}
+
 function readProfile(row: Element) {
   const indexedPath = row.getAttribute("data-href");
   const path = indexedPath ?? row.querySelector("a")?.getAttribute("href");
@@ -52,7 +60,10 @@ export class XService implements IService {
   messageName: MessageName;
   private readonly crawledProfiles = new Set<string>();
 
-  constructor(messageName: MessageName) {
+  constructor(
+    messageName: MessageName,
+    private readonly startAt: "top" | "current" = "top",
+  ) {
     // Set the list name in the storage if it's a list members page
     if (messageName === MESSAGE_NAMES.SEARCH_BSKY_USER_ON_LIST_MEMBERS_PAGE) {
       const listName = scrapeListNameFromPage();
@@ -92,11 +103,13 @@ export class XService implements IService {
     const { accountName, displayName, originalAvatar } = readProfile(userCell);
     const accountNameRemoveUnderscore = accountName.replaceAll("_", "");
     const accountNameReplaceUnderscore = accountName.replaceAll("_", "-");
+    const description =
+      userCell instanceof HTMLElement
+        ? userCell.innerText
+        : userCell.textContent;
     const bskyHandleInDescription =
-      userCell.textContent?.match(
-        new RegExp(`([^/\\s]+\\.${BSKY_DOMAIN})`),
-      )?.[1] ??
-      userCell.textContent
+      description?.match(new RegExp(`([^/\\s]+\\.${BSKY_DOMAIN})`))?.[1] ??
+      description
         ?.match(/bsky\.app\/profile\/([^/\s]+)…?/)?.[1]
         ?.replace("…", "") ??
       "";
@@ -122,7 +135,7 @@ export class XService implements IService {
       (row) =>
         !row.closest(
           'aside, article, [role="complementary"], [hidden], [aria-hidden="true"], [inert]',
-        ),
+        ) && isVisibleRow(row),
     );
     if (this.messageName === MESSAGE_NAMES.SEARCH_BSKY_USER_ON_FOLLOW_PAGE) {
       return rows.filter((row) => !row.closest('[role="dialog"]'));
@@ -132,8 +145,18 @@ export class XService implements IService {
   }
 
   getCrawledUsers(): CrawledUserInfo[] {
+    const rows = this.getUserRows();
+    if (!this.crawledProfiles.size && this.startAt === "top") {
+      const first = this.getIndexedRow(rows);
+      const target = first && this.getScrollTarget(first);
+      if (target?.scrollTop > 0) {
+        target.scrollTop = 0;
+        return [];
+      }
+    }
+
     const users: CrawledUserInfo[] = [];
-    for (const row of this.getUserRows()) {
+    for (const row of rows) {
       const user = this.extractUserData(row);
       const key = user.accountName.toLowerCase();
       if (key && !this.crawledProfiles.has(key)) {
@@ -179,7 +202,9 @@ export class XService implements IService {
   }
 
   async scrollToBottom(): Promise<void> {
-    const indexedRow = this.getIndexedRow();
+    const rows = this.getUserRows();
+    if (!this.crawledProfiles.size || !rows.length) return;
+    const indexedRow = this.getIndexedRow(rows);
     const scrollTarget = this.getScrollTarget(indexedRow);
     if (!scrollTarget) {
       return;
@@ -193,8 +218,9 @@ export class XService implements IService {
 
   checkEnd(): boolean {
     const rows = this.getUserRows();
+    if (!rows.length) return true;
     const scrollTarget = this.getScrollTarget(this.getIndexedRow(rows));
-    if (scrollTarget) {
+    if (this.crawledProfiles.size && scrollTarget) {
       const { scrollHeight, clientHeight, scrollTop } = scrollTarget;
       if (scrollHeight - clientHeight - scrollTop > 1) return false;
     }
