@@ -1,7 +1,7 @@
 import { Storage } from "@plasmohq/storage";
-import { BSKY_DOMAIN, MESSAGE_NAMES, STORAGE_KEYS } from "~lib/constants";
-import { scrapeListNameFromPage } from "~lib/domHelpers";
 import type { CrawledUserInfo, IService, MessageName } from "~types";
+import { BSKY_DOMAIN, MESSAGE_NAMES, STORAGE_KEYS } from "../lib/constants";
+import { scrapeListNameFromPage } from "../lib/domHelpers";
 
 const USER_CELL_SELECTOR_MAP = {
   [MESSAGE_NAMES.SEARCH_BSKY_USER_ON_FOLLOW_PAGE]:
