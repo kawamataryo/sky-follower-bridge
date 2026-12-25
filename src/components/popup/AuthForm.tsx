@@ -57,6 +57,7 @@ export const AuthForm = ({
         <button
           type="button"
           role="tab"
+          disabled={isLoading}
           className={`tab ${authMethod === "oauth" ? "tab-active" : ""}`}
           onClick={() => setAuthMethod("oauth")}
         >
@@ -65,6 +66,7 @@ export const AuthForm = ({
         <button
           type="button"
           role="tab"
+          disabled={isLoading}
           className={`tab ${authMethod === "app-password" ? "tab-active" : ""}`}
           onClick={() => setAuthMethod("app-password")}
         >

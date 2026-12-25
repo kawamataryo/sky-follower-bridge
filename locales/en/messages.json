@@ -320,6 +320,14 @@
     "message": "2FA Confirmation Code",
     "description": "Label for the two factor authentication code input"
   },
+  "error_oauth_requires_handle": {
+    "message": "Enter your Bluesky handle, or choose App Password to sign in with your email address.",
+    "description": "Shown when an email address is entered for OAuth sign-in"
+  },
+  "error_extension_sign_in": {
+    "message": "Close and reopen Sky Follower Bridge, then try signing in again.",
+    "description": "Recovery guidance when the extension cannot complete sign-in"
+  },
   "error_enter_password": {
     "message": "Error: Please enter your app password.",
     "description": "Text for the error message when the password is not entered"

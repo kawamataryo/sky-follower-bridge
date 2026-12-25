@@ -145,6 +145,8 @@ export const SERVICE_TYPE = {
 
 export const AVATAR_SIMILARITY_SCORE_THRESHOLD = 0.6;
 
+export const AUTH_FACTOR_TOKEN_REQUIRED = "AuthFactorTokenRequired";
+
 export const AUTH_FACTOR_TOKEN_REQUIRED_ERROR_MESSAGE =
   "AuthFactorTokenRequiredError";
 
