@@ -7,27 +7,24 @@
 **エラーメッセージ:**  
 <span class="error-message">Error: Invalid identifier or password</span>
 
-**チェックリスト:**
-1. ユーザー名とパスワードの入力
-   - 余分なスペースがないか確認
-   - コピー＆ペーストする場合、余分な文字が含まれていないか確認
+- **Bluesky** タブでは、`alice.bsky.social` や独自ドメインなど、完全なハンドルを入力してください。
+- **App Password** タブでは、ハンドルまたはメールアドレスと、生成した [AppPassword](https://bsky.app/settings/app-passwords) を入力してください。パスワードの形式は `xxxx-xxxx-xxxx-xxxx`（19文字）です。
 
-2. ユーザー名の形式
-   - 正しい形式: `your-username.bsky.social`
-   - よくある間違い: `your-username`（.bsky.socialが欠落）
+ログイン情報を貼り付けた場合は、余分な空白や文字が入っていないか確認してください。
 
-3. パスワード情報
-   - 通常のパスワードではなく、[AppPassword](https://bsky.app/settings/app-passwords)を使用することを強くお勧めします
-   - アプリパスワードの形式: `xxxx-xxxx-xxxx-xxxx`（19文字）
+ページの再読み込みを求めるエラーが出た場合は、拡張機能のポップアップを閉じて開き直し、もう一度ログインしてください。同じエラーが出る場合は、ブラウザを再起動して再試行してください。
 
 ::: tip 役立つヒント
 AppPasswordを設定の「パスワード名」と混同しないでください。
 新しいAppPasswordを作成する方法:
+
 1. [AppPasswordセクションに移動](https://bsky.app/settings/app-passwords)
 2. 「AppPasswordを追加」をクリック
 3. 「AppPasswordを作成」をクリック
 4. 生成された19文字のパスワードをコピー
 :::
+
+ログインの問題を報告する場合は、ブラウザの名前とバージョン、個人情報を伏せたエラーメッセージだけを共有してください。パスワード、認証コード、メールアドレスは共有しないでください。
 
 ---
 
@@ -36,14 +33,7 @@ AppPasswordを設定の「パスワード名」と混同しないでください
 **エラーメッセージ:**  
 <span class="error-message">Error: Two-factor authentication required</span>
 
-**解決策:**
-1. 認証コードが記載されたメールを確認
-2. 2FA入力フィールドにコードを入力
-3. 再度ログインを試みる
-
-::: warning
-Firefox版は2FAに対応していません。Firefox版では2FAを無効にしてください。
-:::
+拡張機能で認証コードを求められた場合は、メールを確認してください。拡張機能にコードを入力し、もう一度ログインしてください。二要素認証は有効のままにしてください。
 
 ## レート制限エラー
 

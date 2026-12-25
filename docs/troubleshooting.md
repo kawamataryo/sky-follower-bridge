@@ -7,27 +7,23 @@
 **Error Message:**  
 <span class="error-message">Error: Invalid identifier or password</span>
 
-**Checklist:**
-1. Username and Password Entry
-   - Check for any accidental spaces
-   - If copying and pasting, ensure no extra characters were included
+- On the **Bluesky** tab, enter your full handle, such as `alice.bsky.social` or your custom domain.
+- On the **App Password** tab, enter your handle or email address and the generated [App Password](https://bsky.app/settings/app-passwords). The password format is `xxxx-xxxx-xxxx-xxxx` (19 characters).
 
-2. Username Format
-   - Correct format: `your-username.bsky.social`
-   - Common mistake: `your-username` (missing .bsky.social)
+Check for extra spaces or characters if you pasted your sign-in details.
 
-3. Password Information
-   - We strongly recommend using an [App Password](https://bsky.app/settings/app-passwords) instead of your regular password
-   - App Password format: `xxxx-xxxx-xxxx-xxxx` (19 characters)
-   
+If the error asks you to reload the page, close and reopen the extension popup and try signing in again. If the error persists, restart your browser and try again.
+
 ::: tip Helpful Tips
-Don't confuse the App Password with the "password name" shown in settings.
-How to create a new App Password:
-2. [Navigate to App Passwords section](https://bsky.app/settings/app-passwords)
-3. Click "Add App Password"
-4. Click "Create App Password"
-4. Copy the generated 19-character password
+Use the generated password to sign in. The name you choose in settings is only a label.
+
+1. [Open App Passwords](https://bsky.app/settings/app-passwords)
+2. Click **Add App Password**.
+3. Choose a name and click **Create App Password**.
+4. Copy the generated 19-character password.
 :::
+
+If you report a sign-in problem, share your browser name, browser version, and the error message with personal details removed. Keep passwords, verification codes, and email addresses private.
 
 --- 
 
@@ -36,10 +32,7 @@ How to create a new App Password:
 **Error Message:**  
 <span class="error-message">Error: Two-factor authentication required</span>
 
-**Solution:**
-1. Check your email for the authentication code
-2. Enter the code in the 2FA input field
-3. Try logging in again
+If the extension asks for a verification code, check your email. Enter the code in the extension and try signing in again. Keep two-factor authentication enabled.
 
 ## Rate Limit Errors
 

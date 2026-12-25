@@ -316,6 +316,14 @@
     "message": "2FA 验证码",
     "description": "Label for the two factor authentication code input"
   },
+  "error_oauth_requires_handle": {
+    "message": "请输入您的 Bluesky 用户名。如需使用电子邮箱登录，请选择“App Password”。",
+    "description": "Shown when an email address is entered for OAuth sign-in"
+  },
+  "error_extension_sign_in": {
+    "message": "请关闭并重新打开 Sky Follower Bridge，然后再次尝试登录。",
+    "description": "Recovery guidance when the extension cannot complete sign-in"
+  },
   "error_enter_password": {
     "message": "错误：请输入您的 App Password。",
     "description": "Text for the error message when the password is not entered"

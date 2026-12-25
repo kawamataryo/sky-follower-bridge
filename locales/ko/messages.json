@@ -316,6 +316,14 @@
     "message": "2FA 인증 코드",
     "description": "Label for the two factor authentication code input"
   },
+  "error_oauth_requires_handle": {
+    "message": "Bluesky 핸들을 입력하세요. 이메일 주소로 로그인하려면 ‘App Password’를 선택하세요.",
+    "description": "Shown when an email address is entered for OAuth sign-in"
+  },
+  "error_extension_sign_in": {
+    "message": "Sky Follower Bridge를 닫았다가 다시 열고 로그인을 다시 시도하세요.",
+    "description": "Recovery guidance when the extension cannot complete sign-in"
+  },
   "error_enter_password": {
     "message": "오류: App Password를 입력해주세요.",
     "description": "Text for the error message when the password is not entered"

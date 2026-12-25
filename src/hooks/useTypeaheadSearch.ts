@@ -1,6 +1,7 @@
 import type { AppBskyActorDefs } from "@atproto/api";
 import { sendToBackground } from "@plasmohq/messaging";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { isEmailIdentifier, stripHandlePrefix } from "~lib/loginIdentifier";
 import type { AuthMethod } from "./useAuth";
 
 const DEBOUNCE_MS = 300;
@@ -27,6 +28,24 @@ export const useTypeaheadSearch = ({
   const [activeIndex, setActiveIndex] = useState(-1);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const requestCounterRef = useRef(0);
+
+  const cancelPending = useCallback(() => {
+    requestCounterRef.current++;
+    if (debounceRef.current !== null) clearTimeout(debounceRef.current);
+  }, []);
+
+  const resetSearch = useCallback(() => {
+    cancelPending();
+    setSuggestions([]);
+    setShowDropdown(false);
+    setIsSearching(false);
+    setActiveIndex(-1);
+  }, [cancelPending]);
+
+  useEffect(() => {
+    if (authMethod !== "oauth") resetSearch();
+    return cancelPending;
+  }, [authMethod, cancelPending, resetSearch]);
 
   const search = useCallback(async (query: string) => {
     const requestId = ++requestCounterRef.current;
@@ -57,38 +76,31 @@ export const useTypeaheadSearch = ({
   const onInputChange = useCallback(
     (value: string) => {
       setIdentifier(value);
-      setActiveIndex(-1);
-
-      if (authMethod !== "oauth") return;
-
-      if (debounceRef.current) {
-        clearTimeout(debounceRef.current);
-      }
-
-      if (value.length < MIN_QUERY_LENGTH) {
-        setSuggestions([]);
-        setShowDropdown(false);
-        setIsSearching(false);
+      resetSearch();
+      const query = stripHandlePrefix(value);
+      if (
+        authMethod !== "oauth" ||
+        query.length < MIN_QUERY_LENGTH ||
+        isEmailIdentifier(query)
+      )
         return;
-      }
 
       setIsSearching(true);
       setShowDropdown(true);
       debounceRef.current = setTimeout(() => {
-        search(value);
+        search(query);
       }, DEBOUNCE_MS);
     },
-    [authMethod, setIdentifier, search],
+    [authMethod, setIdentifier, search, resetSearch],
   );
 
   const onSelect = useCallback(
     (handle: string) => {
       setIdentifier(handle);
-      setShowDropdown(false);
-      setSuggestions([]);
+      resetSearch();
       onLogin(handle);
     },
-    [setIdentifier, onLogin],
+    [setIdentifier, onLogin, resetSearch],
   );
 
   const onClose = useCallback(() => {

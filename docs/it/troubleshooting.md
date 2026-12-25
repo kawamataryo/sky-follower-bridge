@@ -7,27 +7,24 @@
 **Messaggio di errore:**  
 <span class="error-message">Error: Invalid identifier or password</span>
 
-**Lista di controllo:**
-1. Inserimento di nome utente e password
-   - Controlla eventuali spazi accidentali
-   - Se copi e incolli, assicurati che non ci siano caratteri extra
+- Nella scheda **Bluesky**, inserisci il tuo handle completo, per esempio `alice.bsky.social` o il tuo dominio personalizzato.
+- Nella scheda **App Password**, inserisci il tuo handle o il tuo indirizzo email e l'[App Password](https://bsky.app/settings/app-passwords) che hai generato. La password ha il formato `xxxx-xxxx-xxxx-xxxx` (19 caratteri).
 
-2. Formato del nome utente
-   - Formato corretto: `tuo-username.bsky.social`
-   - Errore comune: `tuo-username` (manca .bsky.social)
+Se hai incollato i dati di accesso, controlla che non ci siano spazi o caratteri in più.
 
-3. Informazioni sulla password
-   - Consigliamo vivamente di utilizzare una [App Password](https://bsky.app/settings/app-passwords) invece della tua password normale
-   - Formato della password dell'app: `xxxx-xxxx-xxxx-xxxx` (19 caratteri)
+Se il messaggio di errore ti chiede di ricaricare la pagina, chiudi e riapri la finestra dell'estensione e prova ad accedere di nuovo. Se l'errore persiste, riavvia il browser e riprova.
 
 ::: tip Suggerimenti utili
 Non confondere la App Password con il "password name" mostrato nelle impostazioni.
 Come creare una nuova App Password:
-2. [Vai alla sezione App Passwords](https://bsky.app/settings/app-passwords)
-3. Clicca su "Add App Password"
-4. Clicca su "Create App Password"
+
+1. [Vai alla sezione App Passwords](https://bsky.app/settings/app-passwords)
+2. Clicca su "Add App Password"
+3. Clicca su "Create App Password"
 4. Copia la password generata di 19 caratteri
 :::
+
+Se segnali un problema di accesso, indica solo il nome e la versione del browser e il messaggio di errore senza dati personali. Non condividere password, codici di verifica o indirizzi email.
 
 ---
 
@@ -36,10 +33,7 @@ Come creare una nuova App Password:
 **Messaggio di errore:**  
 <span class="error-message">Error: Two-factor authentication required</span>
 
-**Soluzione:**
-1. Controlla la tua email per il codice di autenticazione
-2. Inserisci il codice nel campo di input 2FA
-3. Prova ad accedere di nuovo
+Se l'estensione ti chiede un codice di verifica, controlla la tua email. Inserisci il codice nell'estensione e prova ad accedere di nuovo. Mantieni attiva l'autenticazione a due fattori.
 
 ## Errori di limite di velocità
 

@@ -316,6 +316,14 @@
     "message": "2FA-Bestätigungscode",
     "description": "Label for the two factor authentication code input"
   },
+  "error_oauth_requires_handle": {
+    "message": "Geben Sie Ihren Bluesky-Handle ein oder wählen Sie „App Password“, um sich mit Ihrer E-Mail-Adresse anzumelden.",
+    "description": "Shown when an email address is entered for OAuth sign-in"
+  },
+  "error_extension_sign_in": {
+    "message": "Schließen Sie Sky Follower Bridge, öffnen Sie die Erweiterung erneut und versuchen Sie nochmals, sich anzumelden.",
+    "description": "Recovery guidance when the extension cannot complete sign-in"
+  },
   "error_enter_password": {
     "message": "Fehler: Bitte geben Sie Ihr App Password ein.",
     "description": "Text for the error message when the password is not entered"

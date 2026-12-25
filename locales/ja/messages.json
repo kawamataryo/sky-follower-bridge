@@ -320,6 +320,14 @@
     "message": "2FA 確認コード",
     "description": "Label for the two factor authentication code input"
   },
+  "error_oauth_requires_handle": {
+    "message": "Blueskyのハンドルを入力してください。メールアドレスでログインするには「App Password」を選んでください。",
+    "description": "Shown when an email address is entered for OAuth sign-in"
+  },
+  "error_extension_sign_in": {
+    "message": "Sky Follower Bridgeをいったん閉じて開き直し、もう一度ログインしてください。",
+    "description": "Recovery guidance when the extension cannot complete sign-in"
+  },
   "error_enter_password": {
     "message": "エラー: App Passwordを入力してください。",
     "description": "Text for the error message when the password is not entered"
