@@ -7,32 +7,31 @@
 **Fehlermeldung:**  
 <span class="error-message">Error: Invalid identifier or password</span>
 
-**Checkliste:**
-1. Eingabe von Benutzername und Passwort
-   - Überprüfen Sie auf versehentliche Leerzeichen
-   - Wenn Sie kopieren und einfügen, stellen Sie sicher, dass keine zusätzlichen Zeichen enthalten sind
+- Geben Sie im Tab **Bluesky** Ihren vollständigen Handle ein, etwa `alice.bsky.social` oder Ihre eigene Domain.
+- Geben Sie im Tab **App Password** Ihren Handle oder Ihre E-Mail-Adresse und das erstellte [App Password](https://bsky.app/settings/app-passwords) ein. Das Passwort hat das Format `xxxx-xxxx-xxxx-xxxx` (19 Zeichen).
 
-2. Benutzername-Format
-   - Richtiges Format: `your-username.bsky.social`
-   - Häufiger Fehler: `your-username` (fehlt .bsky.social)
+Prüfen Sie nach dem Einfügen, ob die Anmeldedaten zusätzliche Leerzeichen oder Zeichen enthalten.
 
-3. Passwortinformationen
-   - Wir empfehlen dringend die Verwendung eines [App Password](https://bsky.app/settings/app-passwords) anstelle Ihres regulären Passworts
-   - Format des App Password: `xxxx-xxxx-xxxx-xxxx` (19 Zeichen)
+Wenn die Fehlermeldung Sie zum Neuladen der Seite auffordert, schließen und öffnen Sie das Fenster der Erweiterung erneut. Versuchen Sie dann, sich wieder anzumelden. Wenn der Fehler weiterhin auftritt, starten Sie den Browser neu und versuchen Sie es erneut.
 
 ::: tip Nützliche Tipps
 Verwechseln Sie das App Password nicht mit dem "password name", der in den Einstellungen angezeigt wird.
 So erstellen Sie ein neues App Password:
+
 1. [Gehen Sie zum Abschnitt App Passwords](https://bsky.app/settings/app-passwords)
 2. Klicken Sie auf "Add App Password"
 3. Klicken Sie auf "Create App Password"
 4. Kopieren Sie das generierte 19-stellige Passwort
 :::
 
+Wenn Sie ein Anmeldeproblem melden, geben Sie nur den Namen und die Version Ihres Browsers sowie die Fehlermeldung ohne persönliche Angaben an. Geben Sie keine Passwörter, Bestätigungscodes oder E-Mail-Adressen weiter.
+
 ### Zwei-Faktor-Authentifizierung erforderlich
 
 **Fehlermeldung:**  
-...
+<span class="error-message">Error: Two-factor authentication required</span>
+
+Wenn die Erweiterung nach einem Bestätigungscode fragt, sehen Sie in Ihrem E-Mail-Postfach nach. Geben Sie den Code in der Erweiterung ein und versuchen Sie erneut, sich anzumelden. Lassen Sie die Zwei-Faktor-Authentifizierung aktiviert.
 
 ## Scan-Probleme
 

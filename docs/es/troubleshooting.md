@@ -7,27 +7,24 @@
 **Mensaje de error:**  
 <span class="error-message">Error: Invalid identifier or password</span>
 
-**Lista de verificación:**
-1. Entrada de nombre de usuario y contraseña
-   - Verifica si hay espacios accidentales
-   - Si copias y pegas, asegúrate de que no se incluyan caracteres adicionales
+- En la pestaña **Bluesky**, introduce tu handle completo, como `alice.bsky.social` o tu dominio personalizado.
+- En la pestaña **App Password**, introduce tu handle o correo electrónico y la [contraseña de la aplicación](https://bsky.app/settings/app-passwords) que generaste. La contraseña tiene el formato `xxxx-xxxx-xxxx-xxxx` (19 caracteres).
 
-2. Formato del nombre de usuario
-   - Formato correcto: `tu-usuario.bsky.social`
-   - Error común: `tu-usuario` (falta .bsky.social)
+Si pegaste tus datos de inicio de sesión, comprueba que no tengan espacios ni caracteres de más.
 
-3. Información de la contraseña
-   - Recomendamos encarecidamente usar una [Contraseña de la aplicación](https://bsky.app/settings/app-passwords) en lugar de tu contraseña regular
-   - Formato de la contraseña de la aplicación: `xxxx-xxxx-xxxx-xxxx` (19 caracteres)
+Si el mensaje de error te pide que recargues la página, cierra y vuelve a abrir la ventana de la extensión e intenta iniciar sesión de nuevo. Si el error persiste, reinicia el navegador y vuelve a intentarlo.
 
 ::: tip Consejos útiles
 No confundas la Contraseña de la aplicación con el "nombre de la contraseña" que se muestra en la configuración.
 Cómo crear una nueva Contraseña de la aplicación:
-2. [Navega a la sección de Contraseñas de la aplicación](https://bsky.app/settings/app-passwords)
-3. Haz clic en "Agregar Contraseña de la aplicación"
-4. Haz clic en "Crear Contraseña de la aplicación"
+
+1. [Navega a la sección de Contraseñas de la aplicación](https://bsky.app/settings/app-passwords)
+2. Haz clic en "Agregar Contraseña de la aplicación"
+3. Haz clic en "Crear Contraseña de la aplicación"
 4. Copia la contraseña generada de 19 caracteres
 :::
+
+Si informas de un problema de inicio de sesión, incluye solo el nombre y la versión de tu navegador y el mensaje de error sin datos personales. No compartas contraseñas, códigos de verificación ni direcciones de correo electrónico.
 
 ---
 
@@ -36,10 +33,7 @@ Cómo crear una nueva Contraseña de la aplicación:
 **Mensaje de error:**  
 <span class="error-message">Error: Two-factor authentication required</span>
 
-**Solución:**
-1. Revisa tu correo electrónico para obtener el código de autenticación
-2. Ingresa el código en el campo de entrada de 2FA
-3. Intenta iniciar sesión nuevamente
+Si la extensión te pide un código de verificación, revisa tu correo electrónico. Introduce el código en la extensión e intenta iniciar sesión de nuevo. Mantén activada la autenticación de dos factores.
 
 ## Errores de límite de tasa
 

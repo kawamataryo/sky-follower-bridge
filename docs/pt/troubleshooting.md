@@ -7,27 +7,24 @@
 **Mensagem de Erro:**  
 <span class="error-message">Error: Invalid identifier or password</span>
 
-**Lista de Verificação:**
-1. Entrada de Nome de Usuário e Senha
-   - Verifique se há espaços acidentais
-   - Se copiar e colar, certifique-se de que não há caracteres extras incluídos
+- Na aba **Bluesky**, digite seu handle completo, como `alice.bsky.social` ou seu domínio personalizado.
+- Na aba **App Password**, digite seu handle ou endereço de e-mail e o [App Password](https://bsky.app/settings/app-passwords) que você gerou. A senha tem o formato `xxxx-xxxx-xxxx-xxxx` (19 caracteres).
 
-2. Formato do Nome de Usuário
-   - Formato correto: `your-username.bsky.social`
-   - Erro comum: `your-username` (falta .bsky.social)
+Se você colou os dados de login, confira se há espaços ou caracteres extras.
 
-3. Informações de Senha
-   - Recomendamos fortemente o uso de um [App Password](https://bsky.app/settings/app-passwords) em vez de sua senha regular
-   - Formato do App Password: `xxxx-xxxx-xxxx-xxxx` (19 caracteres)
+Se a mensagem de erro pedir que você recarregue a página, feche e reabra a janela da extensão e tente fazer login novamente. Se o erro persistir, reinicie o navegador e tente outra vez.
 
 ::: tip Dicas Úteis
 Não confunda o App Password com o "password name" mostrado nas configurações.
 Como criar um novo App Password:
-2. [Navegue para a seção App Passwords](https://bsky.app/settings/app-passwords)
-3. Clique em "Add App Password"
-4. Clique em "Create App Password"
+
+1. [Navegue para a seção App Passwords](https://bsky.app/settings/app-passwords)
+2. Clique em "Add App Password"
+3. Clique em "Create App Password"
 4. Copie a senha gerada de 19 caracteres
 :::
+
+Se você relatar um problema de login, informe apenas o nome e a versão do navegador e a mensagem de erro sem dados pessoais. Não compartilhe senhas, códigos de verificação nem endereços de e-mail.
 
 ---
 
@@ -36,10 +33,7 @@ Como criar um novo App Password:
 **Mensagem de Erro:**  
 <span class="error-message">Error: Two-factor authentication required</span>
 
-**Solução:**
-1. Verifique seu e-mail para o código de autenticação
-2. Insira o código no campo de entrada 2FA
-3. Tente fazer login novamente
+Se a extensão pedir um código de verificação, confira seu e-mail. Digite o código na extensão e tente fazer login novamente. Mantenha a autenticação de dois fatores ativada.
 
 ## Erros de Limite de Taxa
 

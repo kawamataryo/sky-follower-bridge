@@ -7,27 +7,24 @@
 **오류 메시지:**  
 <span class="error-message">Error: Invalid identifier or password</span>
 
-**체크리스트:**
-1. 사용자 이름과 비밀번호 입력
-   - 불필요한 공백이 없는지 확인
-   - 복사 붙여넣기 시 불필요한 문자가 포함되지 않았는지 확인
+- **Bluesky** 탭에는 `alice.bsky.social` 또는 사용자 지정 도메인과 같은 전체 핸들을 입력하세요.
+- **App Password** 탭에는 핸들 또는 이메일 주소와 생성한 [앱 비밀번호](https://bsky.app/settings/app-passwords)를 입력하세요. 비밀번호 형식은 `xxxx-xxxx-xxxx-xxxx`(19자)입니다.
 
-2. 사용자 이름 형식
-   - 올바른 형식: `your-username.bsky.social`
-   - 일반적인 실수: `your-username`(.bsky.social 누락)
+로그인 정보를 붙여넣었다면 불필요한 공백이나 문자가 없는지 확인하세요.
 
-3. 비밀번호 정보
-   - 일반 비밀번호가 아닌 [앱 비밀번호](https://bsky.app/settings/app-passwords)를 사용하는 것을 강력히 권장합니다
-   - 앱 비밀번호 형식: `xxxx-xxxx-xxxx-xxxx`(19자)
+페이지를 새로고침하라는 오류가 표시되면 확장 프로그램 팝업을 닫았다가 다시 열고 로그인을 시도하세요. 오류가 계속되면 브라우저를 다시 시작한 후 다시 시도하세요.
 
 ::: tip 유용한 힌트
 앱 비밀번호를 설정의 "비밀번호 이름"과 혼동하지 마세요.
 새 앱 비밀번호 생성 방법:
+
 1. [앱 비밀번호 섹션으로 이동](https://bsky.app/settings/app-passwords)
 2. "앱 비밀번호 추가" 클릭
 3. "앱 비밀번호 생성" 클릭
 4. 생성된 19자 비밀번호 복사
 :::
+
+로그인 문제를 신고할 때는 브라우저 이름과 버전, 개인정보를 지운 오류 메시지만 알려 주세요. 비밀번호, 인증 코드, 이메일 주소는 공유하지 마세요.
 
 ---
 
@@ -36,14 +33,7 @@
 **오류 메시지:**  
 <span class="error-message">Error: Two-factor authentication required</span>
 
-**해결 방법:**
-1. 인증 코드가 포함된 이메일 확인
-2. 2FA 입력 필드에 코드 입력
-3. 다시 로그인 시도
-
-::: warning
-Firefox 버전은 2FA를 지원하지 않습니다. Firefox 버전에서는 2FA를 비활성화하세요.
-:::
+확장 프로그램에서 인증 코드를 요청하면 이메일을 확인하세요. 확장 프로그램에 코드를 입력하고 다시 로그인하세요. 2단계 인증은 켜 둔 상태로 유지하세요.
 
 ## 속도 제한 오류
 

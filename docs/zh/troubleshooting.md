@@ -7,27 +7,24 @@
 **错误信息:**  
 <span class="error-message">Error: Invalid identifier or password</span>
 
-**检查清单:**
-1. 用户名和密码输入
-   - 检查是否有意外的空格
-   - 如果复制和粘贴，请确保没有包含多余的字符
+- 在 **Bluesky** 标签页中，输入您的完整用户名，例如 `alice.bsky.social` 或您的自定义域名。
+- 在 **App Password** 标签页中，输入您的用户名或电子邮件地址，以及生成的 [App Password](https://bsky.app/settings/app-passwords)。密码格式为 `xxxx-xxxx-xxxx-xxxx`（19 个字符）。
 
-2. 用户名格式
-   - 正确格式: `your-username.bsky.social`
-   - 常见错误: `your-username` (缺少 .bsky.social)
+如果您粘贴了登录信息，请检查是否有多余的空格或字符。
 
-3. 密码信息
-   - 我们强烈建议使用 [App Password](https://bsky.app/settings/app-passwords) 而不是您的常规密码
-   - App Password 格式: `xxxx-xxxx-xxxx-xxxx` (19 个字符)
+如果错误提示您重新加载页面，请关闭并重新打开扩展程序的弹窗，然后再次尝试登录。如果仍然出错，请重启浏览器后重试。
 
 ::: tip 有用的提示
 不要将 App Password 与设置中显示的 "password name" 混淆。
 如何创建新的 App Password:
-2. [导航到 App Passwords 部分](https://bsky.app/settings/app-passwords)
-3. 点击 "Add App Password"
-4. 点击 "Create App Password"
+
+1. [导航到 App Passwords 部分](https://bsky.app/settings/app-passwords)
+2. 点击 "Add App Password"
+3. 点击 "Create App Password"
 4. 复制生成的 19 个字符的密码
 :::
+
+如果您报告登录问题，请只提供浏览器的名称、版本和去除个人信息的错误提示。请勿分享密码、验证码或电子邮件地址。
 
 ---
 
@@ -36,10 +33,7 @@
 **错误信息:**  
 <span class="error-message">Error: Two-factor authentication required</span>
 
-**解决方案:**
-1. 检查您的电子邮件���获取身份验证代码
-2. 在 2FA 输入字段中输入代码
-3. 尝试重新登录
+如果扩展程序要求输入验证码，请查看电子邮件。在扩展程序中输入验证码，然后再次尝试登录。请保持双因素身份验证开启。
 
 ## 速率限制错误
 
