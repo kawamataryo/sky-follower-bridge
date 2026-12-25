@@ -85,7 +85,10 @@ it("keeps the email and its original service together when a session expires", a
   expect(auth.service).toBe(service);
   act(() => auth.setPassword("test-app-password"));
   await act(() => auth.login());
-  expect(send.mock.lastCall?.[0].body?.service).toBe(service);
+  expect(send.mock.lastCall?.[0]).toMatchObject({
+    name: "login",
+    body: { service },
+  });
 });
 
 it("rejects OAuth email before login or storage and clears the error when switching methods", async () => {
@@ -250,7 +253,10 @@ it.each([
   if (field === "method") act(() => auth.setAuthMethod("app-password"));
   act(() => auth.setPassword("next-password"));
   await act(() => auth.login());
-  expect(send.mock.lastCall?.[0].body?.authFactorToken).toBeUndefined();
+  expect(send.mock.lastCall?.[0]).toMatchObject({
+    name: "login",
+    body: { authFactorToken: undefined },
+  });
 });
 
 it("accepts a confirmation code after a structured createSession challenge crosses the background message boundary", async () => {
@@ -315,5 +321,8 @@ it("accepts a confirmation code after a structured createSession challenge cross
   expect(auth.isShowAuthFactorTokenInput).toBe(false);
   act(() => auth.setPassword("another-password"));
   await act(() => auth.login());
-  expect(send.mock.lastCall?.[0].body?.authFactorToken).toBeUndefined();
+  expect(send.mock.lastCall?.[0]).toMatchObject({
+    name: "login",
+    body: { authFactorToken: undefined },
+  });
 });

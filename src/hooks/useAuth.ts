@@ -30,9 +30,7 @@ export const useAuth = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
-  const [authFactorToken, setAuthFactorToken] = useState("");
-  const [isShowAuthFactorTokenInput, setIsShowAuthFactorTokenInput] =
-    useState(false);
+  const [authFactorToken, setAuthFactorToken] = useState<string | null>(null);
   const [authMethod, setAuthMethodState] = useState<AuthMethod>("oauth");
   const [service, setService] = useState(`https://${BSKY_DOMAIN}`);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -42,16 +40,16 @@ export const useAuth = () => {
   const { errorMessage, setErrorMessage, clearErrorMessage } =
     useErrorMessage();
 
+  const resetChallenge = () => {
+    setAuthFactorToken(null);
+    clearErrorMessage();
+  };
+
   const setAuthMethod = (method: AuthMethod) => {
     if (method === authMethod) return;
     setAuthMethodState(method);
-    clearErrorMessage();
-    setIsShowAuthFactorTokenInput(false);
-    setAuthFactorToken("");
-  };
-
-  const saveSessionToStorage = async (session: SessionData) => {
-    await setToChromeStorage(STORAGE_KEYS.BSKY_CLIENT_SESSION, session);
+    setPassword("");
+    resetChallenge();
   };
 
   const applyProfile = useCallback(
@@ -65,17 +63,28 @@ export const useAuth = () => {
   const loadCredentialsFromStorage = useCallback(async () => {
     const storage = await getChromeStorage<{
       [STORAGE_KEYS.BSKY_USER_ID]: string;
-      [STORAGE_KEYS.BSKY_CLIENT_SESSION]: SessionData;
-    }>(null);
+      [STORAGE_KEYS.BSKY_CLIENT_SESSION]?: SessionData | { sub: string };
+    }>([STORAGE_KEYS.BSKY_USER_ID, STORAGE_KEYS.BSKY_CLIENT_SESSION]);
 
+    const savedSession = storage?.[STORAGE_KEYS.BSKY_CLIENT_SESSION];
+    let session: SessionData | undefined;
+    if (savedSession) {
+      session =
+        "authMethod" in savedSession
+          ? savedSession
+          : { authMethod: "oauth", sub: savedSession.sub };
+    }
     const savedIdentifier = normalizeLoginIdentifier(
       storage?.[STORAGE_KEYS.BSKY_USER_ID] || "",
     );
-    setIdentifier(savedIdentifier);
-    if (isEmailIdentifier(savedIdentifier)) setAuthMethodState("app-password");
-    return {
-      session: storage?.[STORAGE_KEYS.BSKY_CLIENT_SESSION],
-    };
+    if (session?.authMethod === "app-password" && session.service) {
+      setService(session.service);
+      setAuthMethodState("app-password");
+      setIdentifier(savedIdentifier);
+    } else {
+      setIdentifier(isEmailIdentifier(savedIdentifier) ? "" : savedIdentifier);
+    }
+    return session;
   }, []);
 
   const validateForm = (loginIdentifier: string) => {
@@ -101,33 +110,22 @@ export const useAuth = () => {
     return true;
   };
 
-  const getSessionAuthMethod = (session: SessionData): AuthMethod => {
-    if (session?.authMethod) {
-      return session.authMethod;
-    }
-    // Legacy sessions without authMethod are OAuth
-    return "oauth";
-  };
-
   const logout = async () => {
     setIsLoading(true);
     try {
-      const { session } = await loadCredentialsFromStorage();
-      const currentAuthMethod = session
-        ? getSessionAuthMethod(session)
-        : "oauth";
+      const session = await loadCredentialsFromStorage();
 
       const { error } = await sendToBackground({
         name: "logout",
-        body: { authMethod: currentAuthMethod },
+        body: { authMethod: session?.authMethod ?? "oauth" },
       });
       if (error) {
         throw new Error(error.message);
       }
       await removeChromeStorageItems([STORAGE_KEYS.BSKY_CLIENT_SESSION]);
       setIsAuthenticated(false);
-      setIsShowAuthFactorTokenInput(false);
-      clearErrorMessage();
+      setPassword("");
+      resetChallenge();
     } catch (e) {
       debugLog(e);
       setErrorMessage(
@@ -169,13 +167,15 @@ export const useAuth = () => {
     const loginIdentifier = normalizeLoginIdentifier(
       identifierOverride ?? identifier,
     );
-    if (!validateForm(loginIdentifier)) return;
+    if (isLoading || !validateForm(loginIdentifier)) return;
 
     setIdentifier(loginIdentifier);
     clearErrorMessage();
     setIsLoading(true);
     try {
-      await setToChromeStorage(STORAGE_KEYS.BSKY_USER_ID, loginIdentifier);
+      if (authMethod === "oauth") {
+        await setToChromeStorage(STORAGE_KEYS.BSKY_USER_ID, loginIdentifier);
+      }
       const reply = await sendToBackground({
         name: "login",
         body: {
@@ -196,7 +196,7 @@ export const useAuth = () => {
           (error.code === AUTH_FACTOR_TOKEN_REQUIRED ||
             error.message.includes(AUTH_FACTOR_TOKEN_REQUIRED_ERROR_MESSAGE))
         ) {
-          setIsShowAuthFactorTokenInput(true);
+          setAuthFactorToken("");
           setErrorMessage(
             chrome.i18n.getMessage("error_two_factor_authentication_required"),
             DOCUMENT_LINK.TWO_FACTOR_AUTHENTICATION,
@@ -220,7 +220,12 @@ export const useAuth = () => {
       }
 
       const { session, profile } = reply;
-      await saveSessionToStorage(session);
+      setPassword("");
+      setAuthFactorToken(null);
+      await chrome.storage.local.set({
+        [STORAGE_KEYS.BSKY_USER_ID]: loginIdentifier,
+        [STORAGE_KEYS.BSKY_CLIENT_SESSION]: session,
+      });
       if (profile) {
         applyProfile(profile);
         setIsAuthenticated(true);
@@ -247,17 +252,12 @@ export const useAuth = () => {
 
   useEffect(() => {
     const initialize = async () => {
-      const { session } = await loadCredentialsFromStorage();
+      const session = await loadCredentialsFromStorage();
       if (!session) {
         setIsAuthenticated(false);
         return;
       }
-      // Normalize legacy sessions
-      const normalizedSession: SessionData = session.authMethod
-        ? session
-        : { ...session, authMethod: "oauth" as const };
-
-      const isProfileLoaded = await loadAndSetProfile(normalizedSession);
+      const isProfileLoaded = await loadAndSetProfile(session);
       if (!isProfileLoaded) {
         await removeChromeStorageItems([STORAGE_KEYS.BSKY_CLIENT_SESSION]);
         setIsAuthenticated(false);
@@ -278,12 +278,19 @@ export const useAuth = () => {
   return {
     isLoading,
     identifier,
-    setIdentifier,
+    setIdentifier: (value: string) => {
+      if (authFactorToken !== null) setPassword("");
+      resetChallenge();
+      setIdentifier(value);
+    },
     password,
-    setPassword,
-    authFactorToken,
+    setPassword: (value: string) => {
+      resetChallenge();
+      setPassword(value);
+    },
+    authFactorToken: authFactorToken ?? "",
     setAuthFactorToken,
-    isShowAuthFactorTokenInput,
+    isShowAuthFactorTokenInput: authFactorToken !== null,
     authMethod,
     setAuthMethod,
     errorMessage,
@@ -292,7 +299,11 @@ export const useAuth = () => {
     displayName,
     avatar,
     service,
-    setService,
+    setService: (value: string) => {
+      if (authFactorToken !== null) setPassword("");
+      resetChallenge();
+      setService(value);
+    },
     login,
     logout,
   };

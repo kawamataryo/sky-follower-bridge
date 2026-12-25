@@ -99,6 +99,7 @@ export const AuthForm = ({
             <input
               type="text"
               name="identifier"
+              disabled={isLoading}
               placeholder={`your-username.${BSKY_DOMAIN}`}
               value={identifier}
               onChange={(e) => onInputChange(e.target.value)}
@@ -108,7 +109,7 @@ export const AuthForm = ({
               autoComplete="off"
               className="input input-bordered input-sm w-full max-w-xs focus:outline-none mt-1"
             />
-            {authMethod === "oauth" && showDropdown && (
+            {authMethod === "oauth" && !isLoading && showDropdown && (
               <TypeaheadDropdown
                 suggestions={suggestions}
                 isSearching={isSearching}
@@ -142,6 +143,7 @@ export const AuthForm = ({
               <input
                 type="password"
                 name="password"
+                disabled={isLoading}
                 placeholder="xxxx-xxxx-xxxx-xxxx"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
@@ -170,6 +172,7 @@ export const AuthForm = ({
               <input
                 type="text"
                 name="service"
+                disabled={isLoading}
                 placeholder={`https://${BSKY_DOMAIN}`}
                 value={service}
                 onChange={(e) => setService(e.target.value)}
@@ -199,6 +202,7 @@ export const AuthForm = ({
                 <input
                   type="text"
                   name="authFactorToken"
+                  disabled={isLoading}
                   placeholder="XXXX-XXXX"
                   value={authFactorToken}
                   onChange={(e) => setAuthFactorToken(e.target.value)}
